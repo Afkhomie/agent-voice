@@ -12,10 +12,26 @@ import (
 	"github.com/Afkhomie/agent-voice/internal/config"
 	"github.com/Afkhomie/agent-voice/internal/keys"
 	"github.com/Afkhomie/agent-voice/internal/orchestrator"
+	"github.com/Afkhomie/agent-voice/internal/setup"
 	"github.com/Afkhomie/agent-voice/internal/tray"
 )
 
 func main() {
+	// subcommands: setup | doctor — everything else runs the daemon
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "setup":
+			withService := len(os.Args) > 2 && os.Args[2] == "--service"
+			if err := setup.RunSetup(os.Stdout, withService); err != nil {
+				log.Fatalf("setup: %v", err)
+			}
+			return
+		case "doctor":
+			jsonOut := len(os.Args) > 2 && os.Args[2] == "--json"
+			os.Exit(setup.PrintDoctor(os.Stdout, jsonOut))
+		}
+	}
+
 	configPath := flag.String("config", "", "path to config.toml")
 	debugKeys := flag.Bool("debug-keys", false, "log raw key events")
 	flag.Parse()

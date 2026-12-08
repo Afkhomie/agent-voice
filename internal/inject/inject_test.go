@@ -15,6 +15,7 @@ echo "$@" >> "` + dir + `/calls.log"
 `
 	os.WriteFile(dir+"/xdotool", []byte(script), 0o755)
 	os.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	t.Setenv("AGENT_VOICE_INJECT", "xdotool")
 	t.Cleanup(func() { os.Setenv("PATH", os.Getenv("PATH")) })
 	return dir + "/calls.log"
 }
@@ -82,6 +83,41 @@ func TestNormalizeCapsOffDoesNothing(t *testing.T) {
 	}
 	if got := readCalls(t, log); got != "" {
 		t.Fatalf("expected no calls, got %q", got)
+	}
+}
+
+func TestYdotoolKeyAndType(t *testing.T) {
+	dir := t.TempDir()
+	script := `#!/bin/sh
+echo "$@" >> "` + dir + `/calls.log"
+cat > "` + dir + `/stdin.log"
+`
+	os.WriteFile(dir+"/ydotool", []byte(script), 0o755)
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	t.Setenv("AGENT_VOICE_INJECT", "ydotool")
+
+	ctx := context.Background()
+	if err := Key(ctx, "Return"); err != nil {
+		t.Fatal(err)
+	}
+	if err := TypeText(ctx, "hi there"); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(dir + "/calls.log")
+	want := "key 28:1 28:0\ntype -d 12 -f -\n"
+	if string(got) != want {
+		t.Fatalf("calls = %q, want %q", got, want)
+	}
+	stdin, _ := os.ReadFile(dir + "/stdin.log")
+	if string(stdin) != "hi there" {
+		t.Fatalf("stdin = %q", stdin)
+	}
+}
+
+func TestYdotoolUnsupportedKey(t *testing.T) {
+	t.Setenv("AGENT_VOICE_INJECT", "ydotool")
+	if err := Key(context.Background(), "ctrl+a"); err == nil {
+		t.Fatal("expected error for unmapped key")
 	}
 }
 
