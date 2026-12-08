@@ -13,6 +13,15 @@ spacebar = "KEY_SPACE"      # voice mode: double-tap toggles
 model_path = "~/tools/models/ggml-tiny.en-q8_0.bin"
 server_bin = "~/tools/whisper.cpp/build/bin/whisper-server"
 accent_prompt = "The speaker has a Nepali-English accent."
+# backend: "auto" (remote if api_key set, else local whisper), "local",
+# "remote" (OpenAI-compatible), or "command" (any CLI: wav path appended
+# as last arg, stdout = transcript; STT_LANGUAGE env carries `language`).
+backend = "auto"
+language = "en"             # whisper language code; "" = auto-detect
+command = ""                # e.g. "/path/to/vosk-stt.py" for backend="command"
+base_url = "https://api.openai.com/v1"
+model = "whisper-1"
+api_key = ""
 
 [tts]
 bin = "~/tools/piper/piper"

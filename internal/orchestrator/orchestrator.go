@@ -23,6 +23,7 @@ type Deps struct {
 	AccentPrompt   string
 	STTBackend     string // "auto", "local", "remote", "command"
 	STTCommand     string // shell command for backend="command"; wav path appended
+	STTLanguage    string // e.g. "en", "hi"; "" = whisper auto-detect
 	STTBaseURL     string
 	STTModel       string
 	STTAPIKey      string
@@ -227,14 +228,14 @@ func (o *Orchestrator) transcribe(ctx context.Context, wav string) (string, erro
 		if err := stt.EnsureServer(ctx, o.d.WhisperURL, o.d.WhisperBin, o.d.WhisperModel); err != nil {
 			return "", err
 		}
-		return stt.Transcribe(ctx, o.d.WhisperURL, wav, o.d.AccentPrompt, "en")
+		return stt.Transcribe(ctx, o.d.WhisperURL, wav, o.d.AccentPrompt, o.d.STTLanguage)
 	}
 	backend := o.d.STTBackend
 	if backend == "" {
 		backend = "auto"
 	}
 	if backend == "command" {
-		return stt.TranscribeCommand(ctx, o.d.STTCommand, wav)
+		return stt.TranscribeCommand(ctx, o.d.STTCommand, wav, o.d.STTLanguage)
 	}
 	if backend == "remote" || (backend == "auto" && o.d.STTAPIKey != "" && o.d.STTBaseURL != "") {
 		text, err := stt.TranscribeRemote(ctx, o.d.STTBaseURL, o.d.STTAPIKey, o.d.STTModel, wav)

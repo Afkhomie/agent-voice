@@ -19,6 +19,8 @@ type STT struct {
 	AccentPrompt string `toml:"accent_prompt"`
 	// Backend: "auto" (remote -> local fallback), "local", or "remote".
 	Backend string `toml:"backend"`
+	// Language is the STT language code (whisper: "en", "hi", ...; auto = "").
+	Language string `toml:"language"`
 	// Command is a shell command used when backend = "command". The wav
 	// path is appended as the final argument; stdout is the transcript.
 	Command string `toml:"command"`

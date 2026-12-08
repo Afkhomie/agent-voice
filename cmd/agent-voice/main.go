@@ -52,6 +52,7 @@ func main() {
 		AccentPrompt:   cfg.STT.AccentPrompt,
 		STTBackend:     cfg.STT.Backend,
 		STTCommand:     cfg.STT.Command,
+		STTLanguage:    cfg.STT.Language,
 		STTBaseURL:     cfg.STT.BaseURL,
 		STTModel:       cfg.STT.Model,
 		STTAPIKey:      cfg.STT.APIKey,

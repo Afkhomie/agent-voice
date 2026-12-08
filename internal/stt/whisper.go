@@ -35,7 +35,9 @@ func Transcribe(ctx context.Context, serverURL, wavPath, prompt, language string
 	if prompt != "" {
 		mw.WriteField("prompt", prompt)
 	}
-	mw.WriteField("language", language)
+	if language != "" {
+		mw.WriteField("language", language)
+	}
 	mw.Close()
 
 	url := strings.TrimRight(serverURL, "/") + "/inference"
