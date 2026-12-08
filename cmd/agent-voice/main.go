@@ -60,6 +60,7 @@ func main() {
 		ProjectDir:     cfg.ProjectDir,
 		PermissionMode: cfg.PermissionMode,
 		AudioSource:    cfg.Audio.Source,
+		VoiceEnabled:   cfg.Voice.Enabled,
 		Keys:           keys.MachineConfig{},
 	})
 

@@ -36,6 +36,10 @@ type Tray struct {
 	Enabled bool `toml:"enabled"`
 }
 
+type Voice struct {
+	Enabled bool `toml:"enabled"`
+}
+
 type Audio struct {
 	Source string `toml:"source"` // "" = system default; "plughw:..." = direct ALSA
 }
@@ -49,6 +53,7 @@ type Config struct {
 	TTS            TTS    `toml:"tts"`
 	Audio          Audio  `toml:"audio"`
 	Tray           Tray   `toml:"tray"`
+	Voice          Voice  `toml:"voice"`
 }
 
 func Default() *Config {
@@ -75,7 +80,8 @@ func Default() *Config {
 			Voice:  filepath.Join(home, "tools/voices/en_US-lessac-medium.onnx"),
 			Player: "paplay",
 		},
-		Tray: Tray{Enabled: true},
+		Tray:   Tray{Enabled: true},
+		Voice:  Voice{Enabled: true},
 	}
 }
 

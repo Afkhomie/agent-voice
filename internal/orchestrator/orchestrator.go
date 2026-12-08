@@ -31,6 +31,7 @@ type Deps struct {
 	ProjectDir     string
 	PermissionMode string
 	AudioSource    string
+	VoiceEnabled   bool
 	Keys           keys.MachineConfig
 }
 
@@ -140,6 +141,9 @@ func (o *Orchestrator) handleKey(ev keys.Event) {
 			o.stopRecordingAndSend()
 		}
 	case keys.EvVoiceToggle:
+		if !o.d.VoiceEnabled {
+			return
+		}
 		// async: EnterVoice/ExitVoice can block for seconds (TUI exit,
 		// lock waits, ACP handshake) and must not stall the key loop
 		if o.voiceActive {
