@@ -1,0 +1,32 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { goos: linux, goarch: amd64, runs-on: ubuntu-latest }
+          - { goos: linux, goarch: arm64, runs-on: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runs-on }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: build
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=1 go build -trimpath -ldflags='-s -w' \
+            -o "dist/agent-voice-${{ matrix.goos }}-${{ matrix.goarch }}" \
+            ./cmd/agent-voice
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/agent-voice-*
