@@ -19,6 +19,9 @@ type STT struct {
 	AccentPrompt string `toml:"accent_prompt"`
 	// Backend: "auto" (remote -> local fallback), "local", or "remote".
 	Backend string `toml:"backend"`
+	// Command is a shell command used when backend = "command". The wav
+	// path is appended as the final argument; stdout is the transcript.
+	Command string `toml:"command"`
 	// OpenAI-compatible transcription endpoint config. APIKey falls back
 	// to the OPENAI_API_KEY env var when empty.
 	BaseURL string `toml:"base_url"`

@@ -51,6 +51,7 @@ func main() {
 		WhisperModel:   cfg.STT.ModelPath,
 		AccentPrompt:   cfg.STT.AccentPrompt,
 		STTBackend:     cfg.STT.Backend,
+		STTCommand:     cfg.STT.Command,
 		STTBaseURL:     cfg.STT.BaseURL,
 		STTModel:       cfg.STT.Model,
 		STTAPIKey:      cfg.STT.APIKey,
