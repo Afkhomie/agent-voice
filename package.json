@@ -1,5 +1,5 @@
 {
-  "name": "@afkhomie/agent-voice",
+  "name": "@masterafk/agent-voice",
   "version": "0.1.0",
   "description": "Push-to-talk voice input for CLI coding agents — local Whisper STT, types into whatever terminal is focused",
   "bin": {
