@@ -16,7 +16,7 @@ const os = require('os');
 const path = require('path');
 
 const REPO = 'Afkhomie/agent-voice';
-const PKG = '@afkhomie/agent-voice';
+const PKG = '@masterafk/agent-voice';
 
 function dataDir() {
   const base = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
