@@ -13,7 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { goos: linux, goarch: amd64, runs-on: ubuntu-latest }
+          # ubuntu-22.04: 24.04's glibc stamps binaries x86-64-v3, which
+          # breaks pre-AVX CPUs (Core2 Duo etc). 22.04 baseline is generic.
+          - { goos: linux, goarch: amd64, runs-on: ubuntu-22.04 }
           - { goos: linux, goarch: arm64, runs-on: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runs-on }}
     steps:
