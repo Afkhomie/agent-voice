@@ -1,6 +1,6 @@
 {
   "name": "@masterafk/agent-voice",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Push-to-talk voice input for CLI coding agents — local Whisper STT, types into whatever terminal is focused",
   "bin": {
     "agent-voice": "bin/agent-voice.js"
