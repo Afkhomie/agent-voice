@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"time"
 )
 
@@ -82,8 +83,12 @@ func Checks(ctx context.Context) []Check {
 			Fix: "run: agent-voice setup  (downloads ggml-tiny.en-q8_0.bin)"})
 	}
 
-	// injector: ydotool (uinput, X11+Wayland) preferred, xdotool (X11) fallback
-	if which("ydotool") != "" {
+	// injector: SendInput on Windows (built into user32.dll, nothing to
+	// install); on Linux ydotool (uinput, X11+Wayland) preferred,
+	// xdotool (X11) fallback
+	if runtime.GOOS == "windows" {
+		out = append(out, Check{Name: "injector", OK: true, Detail: "SendInput (user32.dll)"})
+	} else if which("ydotool") != "" {
 		if ydotoolSocket() != "" {
 			out = append(out, Check{Name: "injector", OK: true, Detail: "ydotool (" + ydotoolSocket() + ")"})
 		} else {

@@ -11,6 +11,7 @@ Local-first: no API keys, no cloud, no subscription. Single Go binary.
 - **Pluggable STT** — whisper.cpp server, any OpenAI-compatible transcription API, or **any shell command** via `stt.backend = "command"` (vosk, whisper-cli, cloud CLIs, your own script).
 - **Multi-language** — `[stt] language` for whisper backends; `STT_LANGUAGE` env for command backends.
 - **Linux-native** — X11 (xdotool) and Wayland (ydotool/uinput) injection, evdev hotkeys, PipeWire/ALSA capture, systemd user service, tray indicator.
+- **Windows injection** — a SendInput backend (`internal/inject`, `AGENT_VOICE_INJECT=sendinput`) types dictated text into Windows terminals. The full daemon (evdev hotkeys, audio capture, tray) is still Linux-only, so Windows dictation is the injector piece, not yet a supported end-to-end build.
 
 ## install
 
@@ -46,7 +47,7 @@ If a user asks their coding agent to install agent-voice, point them at `AGENTS.
 
 ## status
 
-v0.1.x — dictation is solid on Linux. Voice mode is Devin CLI only. Windows and macOS injectors are planned, not built. PRs welcome, especially for other agents' adapters and new platforms.
+v0.1.x — dictation is solid on Linux. Voice mode is Devin CLI only. The Windows injector (SendInput) is built; macOS injector is still planned. PRs welcome, especially for other agents' adapters and new platforms.
 
 ## license
 
