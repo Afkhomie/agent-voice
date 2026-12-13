@@ -5,7 +5,7 @@ Gemini CLI, Aider, OpenCode — anything in a terminal). Hold a hotkey, speak,
 release: local Whisper transcription is typed into the focused prompt.
 Optional voice mode converses with a Devin session over `devin acp`.
 
-Single Go binary. Linux-first (X11 + Wayland), Windows/macOS injectors planned.
+Single Go binary. Linux-first (X11 + Wayland); macOS injector is CGEvent (built, darwin+cgo), Windows injector planned.
 Local STT by default (whisper.cpp); optional OpenAI-compatible remote backend.
 No paid APIs required.
 
@@ -49,7 +49,7 @@ Rules for agents installing this:
 - `internal/audio` — recording + VAD endpointing
 - `internal/stt` — whisper-server HTTP, whisper-cli, OpenAI-compatible backends
 - `internal/tts` — piper TTS + sentence splitter
-- `internal/inject` — X11 text injection (xdotool/ydotool)
+- `internal/inject` — text injection: X11 (xdotool), Wayland/uinput (ydotool), macOS (CGEvent)
 - `internal/acp`, `internal/devin`, `internal/switcher` — `devin acp` bridge,
   session discovery, TUI↔voice switching
 - `internal/tray` — SNI tray indicator (idle/listening/thinking/speaking)

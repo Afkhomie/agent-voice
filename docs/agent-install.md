@@ -6,8 +6,11 @@ works for humans too. Everything is idempotent — safe to re-run.
 ## 0. Check platform support
 
 Supported today: **Linux** (X11 fully; Wayland partially — ydotool/wtype
-injection). Windows and macOS are not supported yet; if `uname` is not Linux,
-stop and tell the user.
+injection). macOS has a CGEvent text injector (`internal/inject`, built with
+`CGO_ENABLED=1`, needs Accessibility permission for the terminal), but hotkey
+capture (evdev) and audio capture are Linux-only, so the full daemon does not
+run on macOS yet. Windows is not supported yet; if `uname` is neither Linux nor
+Darwin, stop and tell the user.
 
 ## 1. Get the binary
 
@@ -33,7 +36,8 @@ Minimum for dictation:
   (`cmake -B build && cmake --build build -j2`), or any
   OpenAI-compatible STT endpoint via `stt.backend = "remote"`.
 - a recorder: `pw-record` (pipewire) or `parec`/`arecord` (sox)
-- an injector: `xdotool` on X11; `ydotool`+`ydotoold` or `wtype` on Wayland
+- an injector: `xdotool` on X11; `ydotool`+`ydotoold` or `wtype` on Wayland;
+  on macOS, the built-in CGEvent backend (no binary to install)
 - evdev access: user must be in the `input` group
   (`sudo usermod -aG input $USER`, then re-login). Without this the hotkeys
   won't fire — this is the #1 install failure.

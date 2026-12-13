@@ -6,13 +6,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 )
 
-// Text injection backend: ydotool (uinput — works on X11 and Wayland) is
-// preferred when its daemon socket exists; xdotool (XTEST, X11 only) is the
-// fallback. Override with AGENT_VOICE_INJECT=xdotool|ydotool.
+// Text injection backends: on macOS, CGEvent (CoreGraphics, see macos.go and
+// inject_darwin.go) is the default. On Linux, ydotool (uinput — works on X11
+// and Wayland) is preferred when its daemon socket exists; xdotool (XTEST,
+// X11 only) is the fallback. Override with
+// AGENT_VOICE_INJECT=cgevent|ydotool|xdotool.
 
 // evdev keycodes used by the ydotool backend.
 const (
@@ -26,22 +29,29 @@ func TypeText(ctx context.Context, text string) error {
 	if text == "" {
 		return nil
 	}
-	if useYdotool() {
+	switch selectBackend() {
+	case backendCGEvent:
+		return typeTextCGEvent(ctx, text)
+	case backendYdotool:
 		cmd := exec.CommandContext(ctx, "ydotool", "type", "-d", "12", "-f", "-")
 		cmd.Stdin = strings.NewReader(text)
 		return runCmd(cmd, "ydotool type")
+	default:
+		return run(ctx, "xdotool", "type", "--delay", "12", "--", text)
 	}
-	return run(ctx, "xdotool", "type", "--delay", "12", "--", text)
 }
 
 // Key sends a key press. Supported names: "Return", "BackSpace", "Caps_Lock".
-// On the xdotool backend any xdotool key name works; ydotool is limited to
-// the mapped keys above.
+// On the xdotool backend any xdotool key name works; ydotool and cgevent are
+// limited to their mapped keys (see ydotoolCode and macKeyCode).
 func Key(ctx context.Context, keys ...string) error {
 	if len(keys) == 0 {
 		return nil
 	}
-	if useYdotool() {
+	switch selectBackend() {
+	case backendCGEvent:
+		return keyCGEvent(ctx, keys...)
+	case backendYdotool:
 		args := make([]string, 0, len(keys)*2+1)
 		args = append(args, "key")
 		for _, k := range keys {
@@ -62,14 +72,18 @@ func EraseSpaces(ctx context.Context, n int) error {
 	if n <= 0 {
 		return nil
 	}
-	if useYdotool() {
+	switch selectBackend() {
+	case backendCGEvent:
+		return eraseSpacesCGEvent(ctx, n)
+	case backendYdotool:
 		args := []string{"key"}
 		for i := 0; i < n; i++ {
 			args = append(args, fmt.Sprintf("%d:1", keyBackspace), fmt.Sprintf("%d:0", keyBackspace))
 		}
 		return run(ctx, "ydotool", args...)
+	default:
+		return run(ctx, "xdotool", "key", "--repeat", strconv.Itoa(n), "--delay", "20", "BackSpace")
 	}
-	return run(ctx, "xdotool", "key", "--repeat", strconv.Itoa(n), "--delay", "20", "BackSpace")
 }
 
 // NormalizeCaps toggles Caps_Lock off when caps is currently on,
@@ -93,14 +107,37 @@ func ydotoolCode(name string) (int, bool) {
 	return 0, false
 }
 
-func useYdotool() bool {
-	switch os.Getenv("AGENT_VOICE_INJECT") {
+type backend int
+
+const (
+	backendXdotool backend = iota
+	backendYdotool
+	backendCGEvent
+)
+
+// CGEventAvailable reports whether the macOS CGEvent backend can post
+// events: on darwin that means the process is trusted for Accessibility;
+// elsewhere it explains why not. Used by `agent-voice doctor`.
+func CGEventAvailable() error {
+	return cgEventAvailable()
+}
+
+func selectBackend() backend {
+	switch strings.ToLower(os.Getenv("AGENT_VOICE_INJECT")) {
 	case "ydotool":
-		return true
+		return backendYdotool
 	case "xdotool":
-		return false
+		return backendXdotool
+	case "cgevent", "macos", "cg", "ax":
+		return backendCGEvent
 	}
-	return ydotoolReady()
+	if runtime.GOOS == "darwin" {
+		return backendCGEvent
+	}
+	if ydotoolReady() {
+		return backendYdotool
+	}
+	return backendXdotool
 }
 
 // ydotoolReady reports whether the ydotool client and its daemon socket

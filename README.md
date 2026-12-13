@@ -11,6 +11,7 @@ Local-first: no API keys, no cloud, no subscription. Single Go binary.
 - **Pluggable STT** — whisper.cpp server, any OpenAI-compatible transcription API, or **any shell command** via `stt.backend = "command"` (vosk, whisper-cli, cloud CLIs, your own script).
 - **Multi-language** — `[stt] language` for whisper backends; `STT_LANGUAGE` env for command backends.
 - **Linux-native** — X11 (xdotool) and Wayland (ydotool/uinput) injection, evdev hotkeys, PipeWire/ALSA capture, systemd user service, tray indicator.
+- **macOS injector** — CGEvent text injection into the focused window (build with `CGO_ENABLED=1`; requires Accessibility permission for the terminal). Hotkey capture and audio capture are still Linux-only, so full dictation on macOS needs those ports.
 
 ## install
 
@@ -33,6 +34,7 @@ cd agent-voice && go build -o agent-voice ./cmd/agent-voice
 - whisper.cpp `whisper-server` + ggml model (for the default local backend), or any STT backend you configure
 - piper + voice model (only needed for voice mode TTS)
 - xdotool (X11) or ydotool/ydotoold (Wayland), pw-record/parec, paplay/pw-play
+- macOS: no extra injector binary; grant Accessibility permission to the terminal running agent-voice
 
 ## config
 
@@ -46,7 +48,7 @@ If a user asks their coding agent to install agent-voice, point them at `AGENTS.
 
 ## status
 
-v0.1.x — dictation is solid on Linux. Voice mode is Devin CLI only. Windows and macOS injectors are planned, not built. PRs welcome, especially for other agents' adapters and new platforms.
+v0.1.x — dictation is solid on Linux. Voice mode is Devin CLI only. The macOS CGEvent injector is built; the Windows injector is planned, not built. PRs welcome, especially for other agents' adapters and new platforms.
 
 ## license
 

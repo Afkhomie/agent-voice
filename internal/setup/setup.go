@@ -12,7 +12,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"time"
+
+	"github.com/Afkhomie/agent-voice/internal/inject"
 )
 
 const (
@@ -82,8 +85,17 @@ func Checks(ctx context.Context) []Check {
 			Fix: "run: agent-voice setup  (downloads ggml-tiny.en-q8_0.bin)"})
 	}
 
-	// injector: ydotool (uinput, X11+Wayland) preferred, xdotool (X11) fallback
-	if which("ydotool") != "" {
+	// injector: on macOS the built-in CGEvent backend (needs Accessibility
+	// permission); on Linux ydotool (uinput, X11+Wayland) preferred,
+	// xdotool (X11) fallback
+	if runtime.GOOS == "darwin" {
+		if err := inject.CGEventAvailable(); err == nil {
+			out = append(out, Check{Name: "injector", OK: true, Detail: "cgevent (built-in CGEvent)"})
+		} else {
+			out = append(out, Check{Name: "injector", OK: false, Detail: err.Error(),
+				Fix: "grant Accessibility permission (System Settings > Privacy & Security > Accessibility), or build with CGO_ENABLED=1"})
+		}
+	} else if which("ydotool") != "" {
 		if ydotoolSocket() != "" {
 			out = append(out, Check{Name: "injector", OK: true, Detail: "ydotool (" + ydotoolSocket() + ")"})
 		} else {
@@ -135,7 +147,7 @@ func Checks(ctx context.Context) []Check {
 	} else {
 		out = append(out, Check{Name: "whisper-server-up", OK: false, Warning: true,
 			Detail: "not running (fine until daemon start; systemd unit starts it)",
-			Fix:   "whisper-server -m <model> --port 8080"})
+			Fix:    "whisper-server -m <model> --port 8080"})
 	}
 
 	// TTS is optional for dictation-only use
@@ -148,7 +160,7 @@ func Checks(ctx context.Context) []Check {
 	} else {
 		out = append(out, Check{Name: "piper-tts", OK: false, Warning: true,
 			Detail: "not installed (voice mode TTS disabled; dictation still works)",
-			Fix: "install piper for spoken replies"})
+			Fix:    "install piper for spoken replies"})
 	}
 
 	return out
@@ -424,4 +436,3 @@ source = ""
 		filepath.Join(home, "tools/voices/en_US-lessac-medium.onnx"),
 	)
 }
-
