@@ -12,7 +12,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
+
+	"github.com/Afkhomie/agent-voice/internal/inject"
 )
 
 const (
@@ -82,21 +85,12 @@ func Checks(ctx context.Context) []Check {
 			Fix: "run: agent-voice setup  (downloads ggml-tiny.en-q8_0.bin)"})
 	}
 
-	// injector: ydotool (uinput, X11+Wayland) preferred, xdotool (X11) fallback
-	if which("ydotool") != "" {
-		if ydotoolSocket() != "" {
-			out = append(out, Check{Name: "injector", OK: true, Detail: "ydotool (" + ydotoolSocket() + ")"})
-		} else {
-			out = append(out, Check{Name: "injector", OK: false, Detail: "ydotool installed but ydotoold not running",
-				Fix: "run: agent-voice setup  (installs a user ydotoold unit on Wayland)"})
-		}
-	} else if which("xdotool") != "" {
-		out = append(out, Check{Name: "injector", OK: true, Detail: which("xdotool") + " (X11)"})
-	} else if which("wtype") != "" {
-		out = append(out, Check{Name: "injector", OK: true, Detail: which("wtype") + " (Wayland, not yet wired)"})
-	} else {
-		out = append(out, Check{Name: "injector", OK: false, Detail: "no ydotool/xdotool",
-			Fix: "install ydotool (+ydotoold) for Wayland or xdotool for X11"})
+	// injector: resolved by the same backend selection the daemon uses
+	// (internal/inject.Backend), so doctor never promises a backend the
+	// daemon will not actually drive. See docs/wayland.md.
+	out = append(out, injectorCheck())
+	if c, include := uinputCheck(); include {
+		out = append(out, c)
 	}
 
 	// audio capture
@@ -135,7 +129,7 @@ func Checks(ctx context.Context) []Check {
 	} else {
 		out = append(out, Check{Name: "whisper-server-up", OK: false, Warning: true,
 			Detail: "not running (fine until daemon start; systemd unit starts it)",
-			Fix:   "whisper-server -m <model> --port 8080"})
+			Fix:    "whisper-server -m <model> --port 8080"})
 	}
 
 	// TTS is optional for dictation-only use
@@ -148,7 +142,7 @@ func Checks(ctx context.Context) []Check {
 	} else {
 		out = append(out, Check{Name: "piper-tts", OK: false, Warning: true,
 			Detail: "not installed (voice mode TTS disabled; dictation still works)",
-			Fix: "install piper for spoken replies"})
+			Fix:    "install piper for spoken replies"})
 	}
 
 	return out
@@ -298,41 +292,137 @@ func download(dst, url string) error {
 }
 
 func ydotoolSocket() string {
-	dir := os.Getenv("XDG_RUNTIME_DIR")
-	if dir != "" {
-		p := filepath.Join(dir, ".ydotool_socket")
-		if fileExists(p) {
-			return p
-		}
+	return inject.YdotoolSocket()
+}
+
+// uinputAccessible reports whether this user can open /dev/uinput, which a
+// user-run ydotoold needs. A var so tests can stub it. When a ydotoold
+// socket already exists the daemon has proven access itself (it may run
+// as root via the distro system unit), so doctor skips this check then.
+var uinputAccessible = func() bool {
+	f, err := os.OpenFile("/dev/uinput", os.O_RDWR, 0)
+	if err != nil {
+		return false
 	}
-	if fileExists("/tmp/.ydotool_socket") {
-		return "/tmp/.ydotool_socket"
+	f.Close()
+	return true
+}
+
+func sessionSuffix() string {
+	if inject.OnWayland() {
+		return " [wayland]"
+	}
+	if os.Getenv("DISPLAY") != "" {
+		return " [x11]"
 	}
 	return ""
+}
+
+func isGNOME() bool {
+	return strings.Contains(strings.ToLower(os.Getenv("XDG_CURRENT_DESKTOP")), "gnome")
+}
+
+// injectorCheck grades the backend internal/inject.Backend() will resolve
+// to, in the current session. Doctor must not report OK for a tool the
+// daemon cannot drive here: xdotool on native Wayland reaches XWayland
+// windows only, and wtype needs the virtual-keyboard protocol that
+// GNOME/Mutter does not implement.
+func injectorCheck() Check {
+	backend := inject.Backend()
+	forced := backend == strings.ToLower(os.Getenv("AGENT_VOICE_INJECT")) && os.Getenv("AGENT_VOICE_INJECT") != ""
+	switch backend {
+	case "ydotool":
+		if which("ydotool") == "" {
+			return Check{Name: "injector", OK: false, Detail: "ydotool not found" + sessionSuffix(),
+				Fix: "install ydotool (+ydotoold); see docs/wayland.md"}
+		}
+		if sock := ydotoolSocket(); sock != "" {
+			return Check{Name: "injector", OK: true, Detail: "ydotool (" + sock + ")" + sessionSuffix()}
+		}
+		return Check{Name: "injector", OK: false, Detail: "ydotool installed but ydotoold not running" + sessionSuffix(),
+			Fix: "run: agent-voice setup  (installs a user ydotoold unit on Wayland), or start your distro ydotoold unit"}
+	case "wtype":
+		if which("wtype") == "" {
+			return Check{Name: "injector", OK: false, Detail: "wtype not found" + sessionSuffix(),
+				Fix: "install wtype, or install ydotool (+ydotoold); see docs/wayland.md"}
+		}
+		if isGNOME() {
+			return Check{Name: "injector", OK: false, Detail: "wtype (" + which("wtype") + ") will not work on GNOME/Mutter: no virtual-keyboard protocol" + sessionSuffix(),
+				Fix: "install ydotool (+ydotoold) and run agent-voice setup; see docs/wayland.md"}
+		}
+		return Check{Name: "injector", OK: true, Detail: "wtype (" + which("wtype") + ") (Wayland virtual-keyboard; wlroots/KWin only)" + sessionSuffix()}
+	default: // xdotool
+		ydotoolDown := which("ydotool") != "" && ydotoolSocket() == ""
+		if which("xdotool") == "" {
+			fix := "install ydotool (+ydotoold) or wtype for Wayland, or xdotool for X11; see docs/wayland.md"
+			if ydotoolDown {
+				fix = "ydotool is installed but ydotoold is not running: run agent-voice setup (starts a user ydotoold unit on Wayland); see docs/wayland.md"
+			}
+			return Check{Name: "injector", OK: false, Detail: "no injector found (no ydotool/wtype/xdotool)" + sessionSuffix(),
+				Fix: fix}
+		}
+		if inject.OnWayland() {
+			fix := "install ydotool (+ydotoold) or wtype and run agent-voice setup; see docs/wayland.md"
+			if ydotoolDown {
+				fix = "ydotool is installed but ydotoold is not running: run agent-voice setup (starts a user ydotoold unit on Wayland); see docs/wayland.md"
+			}
+			c := Check{Name: "injector", OK: false,
+				Detail: "xdotool (" + which("xdotool") + ") only reaches X11/XWayland windows, not native Wayland apps [wayland]",
+				Fix:    fix}
+			if forced {
+				// Deliberate AGENT_VOICE_INJECT=xdotool on Wayland: warn, do not fail.
+				c.Warning = true
+				c.Detail += " (forced via AGENT_VOICE_INJECT=xdotool)"
+			}
+			return c
+		}
+		return Check{Name: "injector", OK: true, Detail: "xdotool (" + which("xdotool") + ") (X11)" + sessionSuffix()}
+	}
+}
+
+// uinputCheck diagnoses the common ydotoold failure: daemon installed but
+// unable to open /dev/uinput. Only included when ydotool is present, no
+// socket exists yet, and injection would fall back to a lesser backend.
+func uinputCheck() (Check, bool) {
+	if which("ydotool") == "" || ydotoolSocket() != "" {
+		return Check{}, false
+	}
+	if uinputAccessible() {
+		return Check{Name: "uinput", OK: true, Detail: "/dev/uinput accessible"}, true
+	}
+	return Check{Name: "uinput", OK: false, Warning: true,
+		Detail: "cannot open /dev/uinput (a user-run ydotoold will fail to start)",
+		Fix:    "add your user to the 'input' group and add udev rule KERNEL==\"uinput\", GROUP=\"input\", MODE=\"0660\", then re-login; or use your distro ydotoold system unit"}, true
 }
 
 // ensureYdotoold installs+starts a systemd --user ydotoold unit when running
 // on Wayland with ydotool present but no daemon socket. No-op elsewhere.
 func ensureYdotoold(w io.Writer, home string) {
-	if os.Getenv("WAYLAND_DISPLAY") == "" || which("ydotool") == "" || ydotoolSocket() != "" {
+	if !inject.OnWayland() || which("ydotool") == "" || ydotoolSocket() != "" {
 		return
+	}
+	daemon := which("ydotoold")
+	if daemon == "" {
+		daemon = "ydotoold"
 	}
 	unitDir := filepath.Join(home, ".config/systemd/user")
 	if err := os.MkdirAll(unitDir, 0o755); err != nil {
 		fmt.Fprintf(w, "ydotoold: %v\n", err)
 		return
 	}
-	unit := `[Unit]
+	// User unit runs as the login user, so ydotoold needs access to
+	// /dev/uinput (input group / udev rule, see doctor's uinput check).
+	unit := fmt.Sprintf(`[Unit]
 Description=ydotoold (uinput daemon for ydotool)
 
 [Service]
-ExecStart=/usr/bin/ydotoold
+ExecStart=%s
 Restart=on-failure
 RestartSec=2
 
 [Install]
 WantedBy=default.target
-`
+`, daemon)
 	path := filepath.Join(unitDir, "ydotool.service")
 	if err := os.WriteFile(path, []byte(unit), 0o644); err != nil {
 		fmt.Fprintf(w, "ydotoold: %v\n", err)
@@ -424,4 +514,3 @@ source = ""
 		filepath.Join(home, "tools/voices/en_US-lessac-medium.onnx"),
 	)
 }
-

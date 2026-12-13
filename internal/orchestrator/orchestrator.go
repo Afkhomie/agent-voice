@@ -261,9 +261,15 @@ func (o *Orchestrator) transcribeAndInject(wav string) {
 		return
 	}
 	ctx := context.Background()
-	inject.NormalizeCaps(ctx, o.machine.CapsActive())
-	inject.TypeText(ctx, text)
-	inject.Key(ctx, "Return")
+	if err := inject.NormalizeCaps(ctx, o.machine.CapsActive()); err != nil {
+		log.Printf("inject caps: %v", err)
+	}
+	if err := inject.TypeText(ctx, text); err != nil {
+		log.Printf("inject text: %v", err)
+	}
+	if err := inject.Key(ctx, "Return"); err != nil {
+		log.Printf("inject enter: %v", err)
+	}
 	o.setState(StateIdle)
 }
 

@@ -49,7 +49,7 @@ Rules for agents installing this:
 - `internal/audio` — recording + VAD endpointing
 - `internal/stt` — whisper-server HTTP, whisper-cli, OpenAI-compatible backends
 - `internal/tts` — piper TTS + sentence splitter
-- `internal/inject` — X11 text injection (xdotool/ydotool)
+- `internal/inject` - text injection (xdotool on X11, ydotool/wtype on Wayland; see `docs/wayland.md`)
 - `internal/acp`, `internal/devin`, `internal/switcher` — `devin acp` bridge,
   session discovery, TUI↔voice switching
 - `internal/tray` — SNI tray indicator (idle/listening/thinking/speaking)
