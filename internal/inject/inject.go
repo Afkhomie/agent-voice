@@ -1,3 +1,5 @@
+//go:build !windows
+
 package inject
 
 import (
@@ -10,9 +12,12 @@ import (
 	"strings"
 )
 
-// Text injection backend: ydotool (uinput — works on X11 and Wayland) is
-// preferred when its daemon socket exists; xdotool (XTEST, X11 only) is the
-// fallback. Override with AGENT_VOICE_INJECT=xdotool|ydotool.
+// Text injection backend (Linux): ydotool (uinput — works on X11 and
+// Wayland) is preferred when its daemon socket exists; xdotool (XTEST,
+// X11 only) is the fallback. Override with
+// AGENT_VOICE_INJECT=xdotool|ydotool. On Windows the backend is
+// SendInput instead — see inject_windows.go. Platform-neutral key/text
+// mapping and NormalizeCaps live in inject_common.go.
 
 // evdev keycodes used by the ydotool backend.
 const (
@@ -70,15 +75,6 @@ func EraseSpaces(ctx context.Context, n int) error {
 		return run(ctx, "ydotool", args...)
 	}
 	return run(ctx, "xdotool", "key", "--repeat", strconv.Itoa(n), "--delay", "20", "BackSpace")
-}
-
-// NormalizeCaps toggles Caps_Lock off when caps is currently on,
-// so injected text isn't uppercase.
-func NormalizeCaps(ctx context.Context, capsOn bool) error {
-	if !capsOn {
-		return nil
-	}
-	return Key(ctx, "Caps_Lock")
 }
 
 func ydotoolCode(name string) (int, bool) {
