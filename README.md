@@ -10,7 +10,7 @@ Local-first: no API keys, no cloud, no subscription. Single Go binary.
 - **Voice mode (Devin CLI)** — double-tap Spacebar toggles a hands-free conversation with your Devin session over `devin acp`, with piper TTS readback. Optional — disable with `voice.enabled = false`.
 - **Pluggable STT** — whisper.cpp server, any OpenAI-compatible transcription API, or **any shell command** via `stt.backend = "command"` (vosk, whisper-cli, cloud CLIs, your own script).
 - **Multi-language** — `[stt] language` for whisper backends; `STT_LANGUAGE` env for command backends.
-- **Linux-native** — X11 (xdotool) and Wayland (ydotool/uinput) injection, evdev hotkeys, PipeWire/ALSA capture, systemd user service, tray indicator.
+- **Linux-native** - X11 (xdotool) and Wayland (ydotool/uinput, or wtype where the compositor supports the virtual-keyboard protocol; see `docs/wayland.md`) injection, evdev hotkeys, PipeWire/ALSA capture, systemd user service, tray indicator.
 
 ## install
 
@@ -32,7 +32,7 @@ cd agent-voice && go build -o agent-voice ./cmd/agent-voice
 - Linux (X11 or Wayland), user in `input` group for evdev hotkeys
 - whisper.cpp `whisper-server` + ggml model (for the default local backend), or any STT backend you configure
 - piper + voice model (only needed for voice mode TTS)
-- xdotool (X11) or ydotool/ydotoold (Wayland), pw-record/parec, paplay/pw-play
+- xdotool (X11) or ydotool/ydotoold or wtype (Wayland; compositor limits in `docs/wayland.md`), pw-record/parec, paplay/pw-play
 
 ## config
 

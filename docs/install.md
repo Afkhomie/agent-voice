@@ -2,11 +2,11 @@
 
 ## requirements
 
-- Linux X11 (Wayland not supported yet)
+- Linux X11, or Wayland with ydotool/ydotoold or wtype (see docs/wayland.md for compositor differences)
 - Devin CLI installed + `devin auth login`
 - user in `input` group: `sudo usermod -aG input $USER` (re-login)
 - tools: `whisper.cpp` built from source (`whisper-server` binary),
-  `piper` binary + a voice `.onnx`, `xdotool`, `pw-record`/`parec`,
+  `piper` binary + a voice `.onnx`, `xdotool` (X11) or `ydotool`/`wtype` (Wayland), `pw-record`/`parec`,
   `paplay`/`pw-play`, `ffmpeg` optional
 - Go 1.24+ to build
 

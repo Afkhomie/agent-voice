@@ -5,8 +5,9 @@ works for humans too. Everything is idempotent — safe to re-run.
 
 ## 0. Check platform support
 
-Supported today: **Linux** (X11 fully; Wayland partially — ydotool/wtype
-injection). Windows and macOS are not supported yet; if `uname` is not Linux,
+Supported today: **Linux** (X11 fully; Wayland via ydotool or wtype, with
+compositor limits - see `docs/wayland.md`, e.g. wtype does not work on
+GNOME/Mutter). Windows and macOS are not supported yet; if `uname` is not Linux,
 stop and tell the user.
 
 ## 1. Get the binary

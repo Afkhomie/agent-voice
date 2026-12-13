@@ -29,7 +29,7 @@ agent-voice doctor        # must exit 0 (warnings acceptable)
 
 - Non-interactive only. Never prompt the user; report commands that need sudo
   or package installs instead of running them.
-- Linux only today (X11 best, Wayland partial). Say so plainly on other OSes.
+- Linux only today (X11 best; Wayland via ydotool or wtype, compositor limits in `docs/wayland.md`). Say so plainly on other OSes.
 - Verify with `agent-voice doctor` before claiming success.
 - Dictation types into the focused window — do NOT edit the user's agent
   config files for basic setup.
